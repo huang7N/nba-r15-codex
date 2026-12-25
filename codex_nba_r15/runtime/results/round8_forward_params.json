@@ -1,0 +1,204 @@
+{
+  "version": "round8_forward_params v1",
+  "trained_at_beijing": "2026-12-22 18:52:46 北京时间",
+  "protocol": "与历史滚动回测同构：train season<2026（2012-13..2024-25，season 为结束年），Platt 校准 season=2026（2025-26）。2025-26 季曾在前几轮探索性使用，此处仅作校准集；真正未见样本是部署后的未来比赛。全部 17 节点参与训练，与 round7_A_rebuild.py 滚动口径一致。",
+  "train_obs": 265952,
+  "calib_obs": 20910,
+  "train_games": 15645,
+  "calib_games": 1230,
+  "nodes_in_train": [
+    "Q1_end",
+    "Q2_6min_left",
+    "Q3_6min_left",
+    "Q3_end",
+    "Q4_10min",
+    "Q4_11min",
+    "Q4_1min",
+    "Q4_2min",
+    "Q4_3min",
+    "Q4_4min",
+    "Q4_5min",
+    "Q4_6min",
+    "Q4_7min",
+    "Q4_8min",
+    "Q4_9min",
+    "halftime",
+    "pregame"
+  ],
+  "feature_definitions": {
+    "diff": "home_score-away_score",
+    "min_remain": "节点剩余分钟（固定节点值）",
+    "poss_home": "+1主/-1客/0未知",
+    "elo_diff": "赛前 Elo 差（K=20/HFA=100/季初回归0.75）",
+    "diff_time": "diff/sqrt(min_remain+0.5)"
+  },
+  "rules_v3": {
+    "A": {
+      "nodes": [
+        "pregame"
+      ],
+      "threshold": 0.75,
+      "cap_per_slate_day": 2,
+      "stream": "formal"
+    },
+    "B": {
+      "nodes": [
+        "halftime"
+      ],
+      "threshold": 0.92,
+      "cap_per_slate_day": 2,
+      "stream": "formal"
+    },
+    "C": {
+      "nodes": [
+        "Q3_end",
+        "Q4_6min"
+      ],
+      "threshold": 0.98,
+      "cap_per_slate_day": 3,
+      "stream": "formal"
+    },
+    "C97": {
+      "nodes": [
+        "Q3_end",
+        "Q4_6min"
+      ],
+      "threshold": 0.97,
+      "cap_per_slate_day": 3,
+      "stream": "parallel"
+    }
+  },
+  "history_round7": {
+    "A": {
+      "n": 1106,
+      "acc": 0.8472,
+      "picks_per_day": 0.69,
+      "zero_day_share": 0.513,
+      "desc": "fixed0.75/每日<=2"
+    },
+    "B": {
+      "n": 1542,
+      "acc": 0.9643,
+      "picks_per_day": 0.962,
+      "zero_day_share": 0.342,
+      "desc": "fixed0.92/每日<=2"
+    },
+    "C": {
+      "n": 3372,
+      "acc": 0.9953,
+      "picks_per_day": 2.104,
+      "zero_day_share": 0.085,
+      "desc": "fixed0.98/每日<=3"
+    },
+    "C97": {
+      "n": 3688,
+      "acc": 0.9911,
+      "picks_per_day": 2.301,
+      "zero_day_share": 0.056,
+      "desc": "fixed0.97/每日<=3(对照)"
+    }
+  },
+  "m1": {
+    "version": "M1_forward(train<2026,Platt2026)",
+    "features": [
+      "diff",
+      "min_remain",
+      "poss_home",
+      "elo_diff",
+      "diff_time"
+    ],
+    "scaler_mean": [
+      1.7613215918662015,
+      13.765119269642643,
+      0.00668165684033209,
+      0.5198082789791411,
+      0.7088085330779761
+    ],
+    "scaler_scale": [
+      12.912950330081992,
+      12.900361193393715,
+      0.9171168857749022,
+      144.768207380794,
+      5.629150436861878
+    ],
+    "coef": [
+      -0.35700303428803076,
+      0.03159144688459554,
+      -0.031029317035685133,
+      0.5485819838355319,
+      4.249702781165582
+    ],
+    "intercept": 0.7112639371577845,
+    "platt": {
+      "a": 0.9991683013162849,
+      "b": 0.01967192768042735,
+      "formula": "p_cal=sigmoid(a*logit(p_raw)+b)"
+    }
+  },
+  "simple": {
+    "version": "simple_diff_time(train<2026,Platt2026)",
+    "features": [
+      "diff",
+      "min_remain"
+    ],
+    "scaler_mean": [
+      1.7613215918662015,
+      13.765119269642643
+    ],
+    "scaler_scale": [
+      12.912950330081992,
+      12.900361193393715
+    ],
+    "coef": [
+      2.7504263139214764,
+      0.04241582781630329
+    ],
+    "intercept": 0.5654221824569134,
+    "platt": {
+      "a": 0.9678204460097899,
+      "b": 0.025808338697727883,
+      "formula": "p_cal=sigmoid(a*logit(p_raw)+b)"
+    }
+  },
+  "elo_initial": {
+    "as_of_slate_date": "2026-12-21",
+    "season": "2026-27",
+    "elo": {
+      "SA": 1680.0,
+      "LAL": 1673.03,
+      "BOS": 1669.62,
+      "HOU": 1614.27,
+      "OKC": 1595.18,
+      "MIA": 1583.22,
+      "ATL": 1578.54,
+      "DET": 1577.82,
+      "MIN": 1574.57,
+      "DEN": 1568.95,
+      "PHI": 1553.33,
+      "NY": 1543.85,
+      "ORL": 1540.68,
+      "POR": 1540.67,
+      "PHX": 1528.82,
+      "CLE": 1508.16,
+      "GS": 1486.69,
+      "MEM": 1485.23,
+      "TOR": 1482.83,
+      "DAL": 1482.77,
+      "CHA": 1453.53,
+      "CHI": 1431.57,
+      "IND": 1415.68,
+      "LAC": 1405.1,
+      "BKN": 1380.73,
+      "WSH": 1344.14,
+      "NO": 1332.33,
+      "MIL": 1331.92,
+      "UTAH": 1325.54,
+      "SAC": 1311.23
+    },
+    "state_file": "forward/elo_state.json"
+  },
+  "lineup_models": {
+    "challenger6": "results/round6_B_challenger_params.json（实时评分未部署）",
+    "v2": "results/round7_B_v2_params.json（实时评分未部署）"
+  }
+}

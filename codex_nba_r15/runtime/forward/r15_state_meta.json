@@ -1,0 +1,9 @@
+{
+  "model_version": "R15_4Ens_SmoothStern",
+  "games_applied": 11205,
+  "as_of_slate_date": "2026-12-23",
+  "last_updated_utc": "2026-12-25T05:29:14.942964+00:00",
+  "teams_in_elo": 30,
+  "teams_in_ridge_od": 30,
+  "players_in_rapm": 748
+}

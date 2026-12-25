@@ -1,0 +1,87 @@
+{
+  "version": "baseline_v1 (M1 logistic + Platt)",
+  "frozen_date": "2026-12-22",
+  "extraction_method": "Retrained exactly per ablation_round2.py final-model protocol on stored data/snapshots_round2.parquet (train 2022-23+2023-24, Platt calibration on 2024-25); parameters extracted from the fitted pipeline. Round 2 did not persist model parameters, so this is a deterministic retrain, verified against stored test predictions.",
+  "features_in_order": [
+    "diff",
+    "min_remain",
+    "poss_home",
+    "elo_diff",
+    "diff_time"
+  ],
+  "feature_definitions": {
+    "diff": "home_score - away_score at snapshot event",
+    "min_remain": "target node game seconds remaining / 60",
+    "poss_home": "+1 home possession, -1 away, 0 unknown (offense_team_id of snapshot event)",
+    "elo_diff": "pregame home Elo - away Elo (K=20, HFA=100 in update, season-start regression 0.75*elo+0.25*1500, fresh start 1500 for all teams in 2022-23, prior games only)",
+    "diff_time": "diff / sqrt(min_remain + 0.5)"
+  },
+  "nodes_sec_remain": {
+    "halftime": 1440,
+    "Q3_6min_left": 1080,
+    "Q3_end": 720,
+    "Q4_11min": 660,
+    "Q4_10min": 600,
+    "Q4_9min": 540,
+    "Q4_8min": 480,
+    "Q4_7min": 420,
+    "Q4_6min": 360,
+    "Q4_5min": 300,
+    "Q4_4min": 240,
+    "Q4_3min": 180,
+    "Q4_2min": 120,
+    "Q4_1min": 60
+  },
+  "snapshot_rule": "last pbp event with start_game_seconds_remaining >= target; dropped if event gap > 90s",
+  "train_seasons": [
+    "2022-23",
+    "2023-24"
+  ],
+  "calibration_season": "2024-25",
+  "test_season_one_time": "2025-26",
+  "train_obs": 34443,
+  "calibration_obs": 17234,
+  "test_obs": 17220,
+  "scaler_mean": {
+    "diff": 2.107772261417414,
+    "min_remain": 8.57224980402404,
+    "poss_home": 0.00362918444967047,
+    "elo_diff": -0.1487912492888324,
+    "diff_time": 0.8859033038892491
+  },
+  "scaler_scale": {
+    "diff": 14.186811685440397,
+    "min_remain": 6.103399601753229,
+    "poss_home": 0.9270106111726015,
+    "elo_diff": 124.2343934207891,
+    "diff_time": 6.355424868269675
+  },
+  "logreg_coef_standardized": {
+    "diff": -0.9805330466585483,
+    "min_remain": 0.034810080069750164,
+    "poss_home": -0.03697957124482778,
+    "elo_diff": 0.3728549601058293,
+    "diff_time": 5.7559294312709115
+  },
+  "logreg_intercept": 0.7828596522687555,
+  "logreg_C": 1.0,
+  "platt": {
+    "formula": "p_cal = sigmoid(a*logit(p_raw) + b)",
+    "a": 0.9673273091008632,
+    "b": -0.01604726124152308,
+    "fit": "LogisticRegression(C=1.0) on logit(p_raw), 2024-25"
+  },
+  "prediction_formula": "z=(x-scaler_mean)/scaler_scale; p_raw=sigmoid(coef.z+intercept); p=sigmoid(a*logit(p_raw)+b)",
+  "verification": {
+    "stored_prediction_log": "data/test_predictions_round2.parquet",
+    "stored_rows": 17220,
+    "stored_games": 1230,
+    "stored_nodes_per_game_min": 14,
+    "stored_nodes_per_game_max": 14,
+    "merge_all_matched": true,
+    "max_abs_recomputed_minus_stored": 2.220446049250313e-16,
+    "recomputed_test_brier": 0.09198779411612104,
+    "stored_test_brier": 0.09198779411612104,
+    "round2_reported_test_brier": 0.091988
+  }
+}

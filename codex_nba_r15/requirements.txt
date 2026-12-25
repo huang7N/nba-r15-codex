@@ -1,0 +1,7 @@
+# codex_nba_r15 离线验收与验证复现依赖（Python 3.10+）
+# 安装：python3 -m pip install -r requirements.txt
+numpy>=1.24
+pandas>=2.0
+requests>=2.28
+scipy>=1.10
+scikit-learn>=1.3

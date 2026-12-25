@@ -1,0 +1,132 @@
+{
+ "execution_rules": {
+  "data_anomaly": "If live data is anomalous/incomplete for a game, skip formal prediction for that game and log the reason.",
+  "degraded": "Main model needs no lineup; challenger/V2 missing lineup => recorded unavailable. Possession unknown => poss_home=0 (as in training).",
+  "discrete_nodes_only": "Evaluate only at the frozen discrete nodes (pregame/halftime/Q3_end/Q4_6min). No per-second triggering; changing to continuous triggering requires separate validation and a new version.",
+  "first_output": "First formal prediction per game per mode is the scored record; later updates appended, never overwrite.",
+  "immutable_log": "Append-only JSONL with hash chain; failures never deleted; prediction time never edited; no post-hoc re-screening.",
+  "slate_date": "Tipoff date in America/New_York (NBA schedule day). Display in Beijing time.",
+  "time_order": "Process games in real decision-time order; daily cap consumed in arrival order; never use later games' confidence to select earlier ones."
+ },
+ "forward_stages": {
+  "stage1": {
+   "formal_predictions": 30,
+   "purpose": "pipeline/output reliability only"
+  },
+  "stage2": {
+   "formal_predictions": 100,
+   "purpose": "preliminary accuracy/calibration/model differences"
+  },
+  "stage3": {
+   "formal_predictions": 300,
+   "purpose": "stability, failure causes, CI"
+  },
+  "warning": "Even 30/30 or 100/100 does not prove long-run 99%+; report Wilson CIs at each stage."
+ },
+ "frozen_date_beijing": "2026-12-22",
+ "main_model": {
+  "algorithm": "StandardScaler + LogisticRegression(C=1.0) + Platt calibration",
+  "elo": {
+   "K": 20,
+   "home_advantage_in_update": 100,
+   "season_start_regression": "0.75*elo + 0.25*1500"
+  },
+  "evidence_note": "Round7 modes A/B/C historical accuracies were produced by this model (round7_A_predictions.parquet rolling OOF 2016-2025), NOT by challenger6 or V2.0. Main model therefore = M1 rolling; switching main model would invalidate the historical numbers.",
+  "feature_definitions": {
+   "diff": "home_score - away_score at node",
+   "diff_time": "diff / sqrt(min_remain + 0.5)",
+   "elo_diff": "pregame home Elo - away Elo, prior games only",
+   "min_remain": "node game seconds remaining / 60",
+   "poss_home": "+1 home possession, -1 away, 0 unknown"
+  },
+  "features": [
+   "diff",
+   "min_remain",
+   "poss_home",
+   "elo_diff",
+   "diff_time"
+  ],
+  "name": "M1+Platt (rolling protocol, same as round7 mode B/C backtest)",
+  "training_protocol": "train seasons < S-1, Platt calibrate season S-1, predict season S (S = season ending year); deployment refit each new season under same protocol, params archived per season, never overwrite"
+ },
+ "modes": {
+  "A_pregame": {
+   "daily_cap": 2,
+   "historical": {
+    "accuracy": 0.8472,
+    "errors": 169,
+    "n": 1106,
+    "picks_per_day": 0.69,
+    "zero_day_share": 0.513
+   },
+   "min_confidence": 0.75,
+   "node": "pregame",
+   "zero_allowed": true
+  },
+  "B_halftime": {
+   "daily_cap": 2,
+   "historical": {
+    "accuracy": 0.9643,
+    "errors": 55,
+    "n": 1542,
+    "picks_per_day": 0.96,
+    "zero_day_share": 0.342
+   },
+   "min_confidence": 0.92,
+   "node": "halftime",
+   "zero_allowed": true
+  },
+  "C_high_confidence": {
+   "daily_cap": 3,
+   "first_trigger_only": true,
+   "historical": {
+    "accuracy": 0.9953,
+    "errors": 16,
+    "n": 3372,
+    "picks_per_day": 2.1,
+    "zero_day_share": 0.085
+   },
+   "min_confidence": 0.98,
+   "nodes": [
+    "Q3_end",
+    "Q4_6min"
+   ],
+   "parallel_control_0.97": {
+    "accuracy": 0.9911,
+    "errors": 33,
+    "n": 3688,
+    "note": "Independent parallel stream with its own daily cap 3 (same definition as round7 fixed0.97 mode, historical 99.11% n=3688 comparable); recorded only, not a formal prediction, does not affect the 0.98 formal rule or its cap."
+   },
+   "zero_allowed": true
+  }
+ },
+ "not_authorized": [
+  "long-term scheduled tasks (pending user decision)",
+  "paid servers/APIs/data",
+  "betting/market inputs",
+  "model switching based on interim results",
+  "rule changes based on diagnostics"
+ ],
+ "parallel_models_record_only": [
+  {
+   "name": "baseline_v1 frozen M1+Platt",
+   "params": "baseline_v1/model_params.json"
+  },
+  {
+   "name": "round6 lineup challenger",
+   "note": "needs live lineup features; if unavailable record null+reason, never substitute historical lineup",
+   "params": "results/round6_B_challenger_params.json"
+  },
+  {
+   "name": "round7 V2.0 joint",
+   "note": "same lineup caveat; no unseen-sample validation yet",
+   "params": "results/round7_B_v2_params.json"
+  },
+  {
+   "name": "simple diff+time",
+   "note": "diff/min_remain only, same training protocol"
+  }
+ ],
+ "purpose": "NBA独立胜率预测实时试运行与前向验证；唯一目标真实胜负预测准确率；禁止赔率/预测市场价格/让分输入；不做交易盈利研究",
+ "version": "V3.0-forward-trial"
+}
